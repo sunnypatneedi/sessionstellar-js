@@ -5,8 +5,12 @@ import {
 } from 'node:fs';
 import { resolve, basename, join, dirname } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
 import { parseSessionFile, ScoringEngine } from '@sessionstellar/core';
 import type { OrchestrationSignals, SessionScore } from '@sessionstellar/core';
+
+const require = createRequire(import.meta.url);
+const packageJson = require('../package.json') as { version: string };
 
 function sanitize(input: string): string {
   return input.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '');
@@ -21,7 +25,7 @@ const c = {
 const isTTY = process.stdout.isTTY;
 const paint = (code: string, text: string) => (isTTY ? `${code}${text}${c.reset}` : text);
 
-const VERSION = '0.1.0';
+const VERSION = packageJson.version;
 
 // ─── Git helpers ──────────────────────────────────────────────────────────────
 function findGitRoot(dir = process.cwd()): string | null {
@@ -382,6 +386,7 @@ ${paint(c.bold, 'Usage:')}
 ${paint(c.bold, 'Flags:')}
   --json        Output raw JSON
   --no-upload   Suppress upload prompt
+  -v, --version Show version
   -h, --help    Show this help
 
 ${paint(c.bold, 'Examples:')}
@@ -398,6 +403,11 @@ async function main() {
 
   if (args.length === 0 || args.includes('-h') || args.includes('--help')) {
     process.stdout.write(HELP + '\n');
+    process.exit(0);
+  }
+
+  if (args.includes('-v') || args.includes('--version')) {
+    process.stdout.write(`${VERSION}\n`);
     process.exit(0);
   }
 
